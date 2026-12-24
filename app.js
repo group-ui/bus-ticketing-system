@@ -1,137 +1,105 @@
-const BUSES = [
-  { id: 1, route: "Route 04: Mexico -> Megenagna", origin: "Mexico", destination: "Megenagna", time: "07:30 AM", fare: 25, booked: [1, 2, 7, 14] },
-  { id: 2, route: "Route 12: Piassa -> Kaliti", origin: "Piassa", destination: "Kaliti", time: "08:15 AM", fare: 30, booked: [3, 8, 19, 20] },
-  { id: 3, route: "Route 08: Bole -> CMC", origin: "Bole", destination: "CMC", time: "09:00 AM", fare: 25, booked: [5, 6, 11, 25] }
+const buses = [
+    { id: 1, route: "04", from: "Mexico", to: "Megenagna", time: "07:30 AM", fare: 25 },
+    { id: 2, route: "12", from: "Piassa", to: "Kaliti",    time: "08:15 AM", fare: 30 },
+    { id: 3, route: "08", from: "Bole",   to: "CMC",       time: "09:00 AM", fare: 25 }
 ];
+const $ = id => document.getElementById(id);
+let bus = null, selected = new Set();
 
-const LIVE_BUSES = [
-  { plate: "AA-03-4821", route: "Mexico -> Megenagna", currentStop: "Stadium", nextStop: "Legehar", eta: "6 min" },
-  { plate: "AA-03-7190", route: "Piassa -> Kaliti", currentStop: "Mexico", nextStop: "Gotera", eta: "11 min" }
-];
+const now = new Date();
+const today = new Date(now - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+$("travelDate").min = today;
+$("travelDate").value = today;
 
-let selectedSeats = [];
-let activeBus = BUSES[0];
-
-function renderBuses(list) {
-  const busList = document.getElementById("busList");
-  if (!busList) return;
-  busList.innerHTML = list.map(bus => `
-    <div style="border: 1px solid var(--border); border-radius: 8px; padding: 1rem; margin-bottom: 0.75rem; display: flex; justify-content: space-between; align-items: center;">
-      <div>
-        <strong>${bus.route}</strong>
-        <div style="color: var(--muted); font-size: 0.9rem;">Departure: ${bus.time} | Fare: ${bus.fare} ETB</div>
-      </div>
-      <a class="btn" href="seats.html?busId=${bus.id}">Select Seat</a>
-    </div>
-  `).join("");
-}
-
-function renderMapStatus() {
-  const mapStatus = document.getElementById("mapStatus");
-  if (!mapStatus) return;
-  mapStatus.innerHTML = LIVE_BUSES.map(b => `
-    <div style="margin-bottom: 0.5rem;">
-      <strong>${b.plate}</strong> (${b.route}) — Near <em>${b.currentStop}</em>, next: <em>${b.nextStop}</em> (ETA: ${b.eta})
-    </div>
-  `).join("");
-}
-
-function initHomePage() {
-  renderBuses(BUSES);
-  renderMapStatus();
-
-  const searchForm = document.getElementById("searchForm");
-  if (searchForm) {
-    searchForm.addEventListener("submit", (e) => {
-      e.preventDefault();
-      const origin = document.getElementById("origin").value;
-      const destination = document.getElementById("destination").value;
-      const filtered = BUSES.filter(b => b.origin === origin && b.destination === destination);
-      renderBuses(filtered.length ? filtered : BUSES);
+function showBuses(list) {
+    $("busList").innerHTML = list.length ? "" : "<p>No buses on this route.</p>";
+    list.forEach(b => {
+        const row = document.createElement("div");
+        row.style.cssText = "display:flex;justify-content:space-between;align-items:center;margin-bottom:12px";
+        row.innerHTML = `<div><strong>Route ${b.route}: ${b.from} -> ${b.to}</strong>
+            <div class="bus-meta">Departure: ${b.time} | Fare: ${b.fare} ETB</div></div>
+            <button class="btn" type="button">Select Seat</button>`;
+        row.querySelector("button").onclick = () => {
+            bus = b;
+            loadSeats();
+            $("seats").scrollIntoView({ behavior: "smooth" });
+        };
+        $("busList").appendChild(row);
     });
-  }
 }
 
-function renderSeats() {
-  const grid = document.getElementById("seatGrid");
-  const info = document.getElementById("selectedBusInfo");
-  if (!grid || !info) return;
-
-  const params = new URLSearchParams(window.location.search);
-  const busId = Number(params.get("busId")) || 1;
-  activeBus = BUSES.find(b => b.id === busId) || BUSES[0];
-  info.textContent = `${activeBus.route} | Departure: ${activeBus.time} | ${activeBus.fare} ETB per seat`;
-
-  // 10 rows of 2x2 seats (4 seats per row across 5 grid columns with column 3 as aisle)
-  const cells = [];
-  for (let row = 0; row < 10; row++) {
-    const rowSeats = [row * 4 + 1, row * 4 + 2, null, row * 4 + 3, row * 4 + 4];
-    rowSeats.forEach(seatNum => {
-      if (seatNum === null) {
-        cells.push(`<div></div>`);
-        return;
-      }
-      const isBooked = activeBus.booked.includes(seatNum);
-      const isSelected = selectedSeats.includes(seatNum);
-      const bg = isBooked ? "#CBD5E1" : isSelected ? "#F59E0B" : "#FFFFFF";
-      const color = isSelected ? "#FFFFFF" : "#1E293B";
-      cells.push(`
-        <button type="button" ${isBooked ? "disabled" : ""} onclick="toggleSeat(${seatNum})"
-          style="padding: 0.65rem 0; border-radius: 6px; border: 1px solid #0D7A5F; background: ${bg}; color: ${color}; font-weight: 600; cursor: ${isBooked ? "not-allowed" : "pointer"};">
-          ${seatNum}
-        </button>
-      `);
-    });
-  }
-  grid.innerHTML = cells.join("");
-  updateSummary();
+function updateTotal() {
+    $("selectedSeatsText").textContent = [...selected].join(", ") || "None";
+    $("totalFareText").textContent = (bus ? selected.size * bus.fare : 0) + " ETB";
 }
 
-function toggleSeat(seatNum) {
-  if (activeBus.booked.includes(seatNum)) return;
-  if (selectedSeats.includes(seatNum)) {
-    selectedSeats = selectedSeats.filter(s => s !== seatNum);
-  } else {
-    selectedSeats.push(seatNum);
-  }
-  renderSeats();
+async function loadSeats() {
+    selected.clear();
+    updateTotal();
+    $("seatGrid").innerHTML = "";
+    const date = $("travelDate").value;
+    $("selectedBusInfo").textContent = `Route ${bus.route}: ${bus.from} -> ${bus.to} on ${date}`;
+    try {
+        const res = await fetch(`save_booking.php?bus_id=${bus.id}&date=${date}`);
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message);
+        for (let n = 1; n <= 40; n++) {
+            const seat = document.createElement("button");
+            const taken = data.booked.includes(n);
+            seat.type = "button";
+            seat.textContent = n;
+            seat.disabled = taken;
+            seat.className = "seat " + (taken ? "booked" : "available");
+            seat.onclick = () => {
+                const on = !selected.has(n);
+                on ? selected.add(n) : selected.delete(n);
+                seat.className = "seat " + (on ? "selected" : "available");
+                updateTotal();
+            };
+            $("seatGrid").appendChild(seat);
+        }
+    } catch (err) {
+        $("seatGrid").textContent = "Could not load seats. Check save_booking.php and MySQL.";
+    }
 }
 
-function updateSummary() {
-  const seatsEl = document.getElementById("selectedSeatsText");
-  const fareEl = document.getElementById("totalFareText");
-  if (!seatsEl || !fareEl) return;
+$("searchForm").onsubmit = e => {
+    e.preventDefault();
+    showBuses(buses.filter(b => b.from === $("origin").value && b.to === $("destination").value));
+};
+$("travelDate").onchange = () => bus && loadSeats();
 
-  const sorted = [...selectedSeats].sort((a, b) => a - b);
-  seatsEl.textContent = sorted.length ? sorted.join(", ") : "None";
-  fareEl.textContent = `${sorted.length * activeBus.fare} ETB`;
+$("bookingForm").onsubmit = async e => {
+    e.preventDefault();
+    const box = $("confirmationBox");
+    if (!bus || !selected.size) { box.textContent = "Choose a bus and a seat first."; return; }
+    try {
+        const res = await fetch("save_booking.php", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                bus_id: bus.id, date: $("travelDate").value,
+                name: $("passengerName").value, seats: [...selected]
+            })
+        });
+        box.textContent = (await res.json()).message;
+        if (res.ok) $("bookingForm").reset();
+        loadSeats();
+    } catch (err) {
+        box.textContent = "Booking failed. Check save_booking.php.";
+    }
+};
+
+// Simulated positions (no real GPS)
+let step = 0;
+function updateMap() {
+    $("mapStatus").innerHTML = buses.map(b => {
+        const pct = (step + b.id * 25) % 101;
+        return `<p>Route ${b.route} (${b.from} -> ${b.to}): ${pct}%<br>
+            <progress max="100" value="${pct}" style="width:100%"></progress></p>`;
+    }).join("");
+    step += 2;
 }
-
-function initSeatsPage() {
-  renderSeats();
-  const form = document.getElementById("bookingForm");
-  if (form) {
-    form.addEventListener("submit", (e) => {
-      e.preventDefault();
-      if (!selectedSeats.length) {
-        alert("Please select at least one seat.");
-        return;
-      }
-      const name = document.getElementById("passengerName").value.trim();
-      const ticketId = "SHG-" + Math.floor(100000 + Math.random() * 900000);
-      const total = selectedSeats.length * activeBus.fare;
-      document.getElementById("confirmationBox").innerHTML = `
-        <div style="background: var(--bg); border: 1px solid var(--primary); padding: 0.85rem; border-radius: 8px;">
-          <strong>Confirmed: ${ticketId}</strong><br/>
-          Passenger: ${name}<br/>
-          Seats: ${selectedSeats.join(", ")} (${total} ETB)
-        </div>
-      `;
-    });
-  }
-}
-
-document.addEventListener("DOMContentLoaded", () => {
-  initHomePage();
-  initSeatsPage();
-});
+showBuses(buses);
+updateMap();
+setInterval(updateMap, 2000);

@@ -1,54 +1,77 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Shaggar Bus — Route Search & Live Tracker</title>
-  <link rel="stylesheet" href="styles.css" />
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Shaggar Bus — Route Search & Live Tracker</title>
+    <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <header class="navbar">
-    <a class="brand" href="index.html">Shaggar Bus</a>
-    <nav class="nav-links">
-      <a href="index.html">Home</a>
-      <a href="seats.html">Book Ticket</a>
-      <a href="#live-map">Live Tracker</a>
-    </nav>
-  </header>
+    <header class="navbar">
+        <a class="brand" href="index.html">Shaggar Bus</a>
+        <nav class="nav-links">
+            <a href="index.html">Home</a>
+            <a href="#seats">Book Ticket</a>
+            <a href="#live-map">Live Tracker</a>
+        </nav>
+    </header>
 
-  <main class="container">
-    <section class="card">
-      <h1>Search Shaggar Buses</h1>
-      <form id="searchForm" style="display: flex; gap: 0.75rem; flex-wrap: wrap; margin-top: 1rem;">
-        <select id="origin" aria-label="Origin">
-          <option value="Mexico">Mexico</option>
-          <option value="Piassa">Piassa</option>
-          <option value="Bole">Bole</option>
-          <option value="Megenagna">Megenagna</option>
-        </select>
-        <select id="destination" aria-label="Destination">
-          <option value="Megenagna">Megenagna</option>
-          <option value="Mexico">Mexico</option>
-          <option value="Kaliti">Kaliti</option>
-          <option value="CMC">CMC</option>
-        </select>
-        <input id="travelDate" type="date" value="2026-12-05" />
-        <button class="btn" type="submit">Search Buses</button>
-      </form>
-    </section>
+    <main class="container">
+        <section class="card">
+            <h1>Search Shaggar Buses</h1>
+            <form id="searchForm" style="margin-top: 1rem;">
+                <select id="origin" aria-label="Origin">
+                    <option value="Mexico">Mexico</option>
+                    <option value="Piassa">Piassa</option>
+                    <option value="Bole">Bole</option>
+                    <option value="Megenagna">Megenagna</option>
+                </select>
+                <select id="destination" aria-label="Destination">
+                    <option value="Megenagna">Megenagna</option>
+                    <option value="Mexico">Mexico</option>
+                    <option value="Kaliti">Kaliti</option>
+                    <option value="CMC">CMC</option>
+                </select>
+                <input id="travelDate" type="date" value="2026-12-10" aria-label="Travel date" />
+                <button class="btn" type="submit">Search Buses</button>
+            </form>
+        </section>
 
-    <section id="results" class="card">
-      <h2>Available Buses</h2>
-      <div id="busList" style="margin-top: 0.75rem;"></div>
-    </section>
+        <section id="results" class="card">
+            <h2>Available Buses</h2>
+            <div id="busList" style="margin-top: 0.75rem;"></div>
+        </section>
 
-    <section id="live-map" class="card">
-      <h2>Live Bus Map — Addis Ababa</h2>
-      <p class="bus-meta">Active buses along corridor routes update here.</p>
-      <div id="mapStatus" class="map-box"></div>
-    </section>
-  </main>
+        <section id="seats" class="card">
+            <h2>Select your seat</h2>
+            <p id="selectedBusInfo" class="bus-meta"></p>
 
-  <script src="app.js"></script>
+            <div class="seat-legend" style="margin-top: 1rem;">
+                <span class="legend-item"><span class="legend-swatch available"></span> Available</span>
+                <span class="legend-item"><span class="legend-swatch selected"></span> Selected</span>
+                <span class="legend-item"><span class="legend-swatch booked"></span> Booked</span>
+            </div>
+
+            <div id="seatGrid" class="seat-grid"></div>
+
+            <p style="margin-top: 1rem;">Seats: <strong id="selectedSeatsText">None</strong></p>
+            <p style="margin-bottom: 1rem;">Total: <strong id="totalFareText">0 ETB</strong></p>
+
+            <form id="bookingForm">
+                <input id="passengerName" type="text" placeholder="Full name" aria-label="Full name" required />
+                <button class="btn" type="submit">Confirm booking</button>
+            </form>
+
+            <div id="confirmationBox" class="confirmation-box"></div>
+        </section>
+
+        <section id="live-map" class="card">
+            <h2>Live Bus Map — Addis Ababa</h2>
+            <p class="bus-meta">Active buses along corridor routes update here.</p>
+            <div id="mapStatus" class="map-box"></div>
+        </section>
+    </main>
+
+    <script src="app.js"></script>
 </body>
 </html>
