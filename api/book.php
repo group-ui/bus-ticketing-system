@@ -1,14 +1,26 @@
 <?php
+header("Content-Type: application/json");
 require_once __DIR__ . "/db.php";
 
 if ($_SERVER["REQUEST_METHOD"] !== "POST") {
+    header("Allow: POST");
     http_response_code(405);
     echo json_encode(["error" => "Method not allowed. Use POST."]);
     exit;
 }
 
-$input = json_decode(file_get_contents("php://input"), true);
-if (!is_array($input)) {
+$rawInput = file_get_contents("php://input");
+$contentType = $_SERVER["CONTENT_TYPE"] ?? "";
+$input = [];
+
+if (stripos($contentType, "application/json") !== false) {
+    $input = json_decode($rawInput, true);
+    if (json_last_error() !== JSON_ERROR_NONE || !is_array($input)) {
+        http_response_code(400);
+        echo json_encode(["error" => "Request body contains invalid JSON."]);
+        exit;
+    }
+} else {
     $input = $_POST;
 }
 
