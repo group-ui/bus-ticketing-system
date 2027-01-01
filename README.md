@@ -154,4 +154,4 @@ Contributions and suggestions are welcome. You can improve the project by adding
 
 ---
 
-**Shaggar Bus — Making Bus Travel Easier.** 🚌
+**Shaggar Bus — Making Bus Travel Easier.
